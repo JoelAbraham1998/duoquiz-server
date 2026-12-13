@@ -48,7 +48,7 @@ app.delete('/api/decks/:deckId', (req, res) => {
 
 // Add a question to a deck
 app.post('/api/decks/:deckId/questions', (req, res) => {
-  const { prompt, options, correctIndex, explanation } = req.body || {};
+  const { prompt, options, correctIndex, explanation, difficulty } = req.body || {};
   if (!prompt || !Array.isArray(options) || options.length < 2) {
     return res.status(400).json({ error: 'Prompt and at least 2 options are required' });
   }
@@ -60,6 +60,7 @@ app.post('/api/decks/:deckId/questions', (req, res) => {
     options,
     correctIndex,
     explanation,
+    difficulty,
   });
   if (!question) return res.status(404).json({ error: 'Deck not found' });
   res.status(201).json(question);
@@ -67,7 +68,7 @@ app.post('/api/decks/:deckId/questions', (req, res) => {
 
 // Update a question
 app.put('/api/decks/:deckId/questions/:questionId', (req, res) => {
-  const { prompt, options, correctIndex, explanation } = req.body || {};
+  const { prompt, options, correctIndex, explanation, difficulty } = req.body || {};
   if (!prompt || !Array.isArray(options) || options.length < 2) {
     return res.status(400).json({ error: 'Prompt and at least 2 options are required' });
   }
@@ -76,6 +77,7 @@ app.put('/api/decks/:deckId/questions/:questionId', (req, res) => {
     options,
     correctIndex,
     explanation,
+    difficulty,
   });
   if (!updated) return res.status(404).json({ error: 'Deck or question not found' });
   res.json(updated);

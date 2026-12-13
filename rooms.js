@@ -37,11 +37,23 @@ function serializePlayers(room) {
   }));
 }
 
+function getDifficultyCounts(questions = []) {
+  const counts = { all: questions.length, easy: 0, medium: 0, hard: 0 };
+  for (const q of questions) {
+    const lvl = q.difficulty || 'medium';
+    if (counts[lvl] !== undefined) counts[lvl] += 1;
+  }
+  return counts;
+}
+
 function broadcastRoomState(room) {
+  const counts = getDifficultyCounts(room.deck.questions);
   broadcast(room, 'room_state', {
     code: room.code,
     status: room.status,
     studyMode: room.studyMode,
+    difficulty: room.difficulty,
+    difficultyCounts: counts,
     deck: {
       id: room.deck.id,
       title: room.deck.title,
@@ -51,7 +63,7 @@ function broadcastRoomState(room) {
     hostId: room.hostId,
     players: serializePlayers(room),
     currentIndex: room.currentIndex,
-    totalQuestions: room.deck.questions.length,
+    totalQuestions: (room.activeQuestions || room.deck.questions).length,
   });
 }
 
@@ -62,7 +74,7 @@ function clearQuestionTimer(room) {
   }
 }
 
-function createRoom(ws, { playerName, deckId, studyMode = 'relaxed' }) {
+function createRoom(ws, { playerName, deckId, studyMode = 'relaxed', difficulty = 'all' }) {
   const deck = store.getDeck(deckId);
   if (!deck) {
     send(ws, 'error', { message: 'Selected deck was not found.' });
@@ -75,11 +87,14 @@ function createRoom(ws, { playerName, deckId, studyMode = 'relaxed' }) {
 
   const code = generateRoomCode();
   const playerId = uuidv4();
+  const validDiff = ['all', 'easy', 'medium', 'hard'].includes(difficulty) ? difficulty : 'all';
   const room = {
     code,
     hostId: playerId,
     deck,
+    activeQuestions: deck.questions,
     studyMode: studyMode === 'timed' ? 'timed' : 'relaxed',
+    difficulty: validDiff,
     status: 'lobby',
     currentIndex: 0,
     currentAnswers: new Map(),
@@ -138,23 +153,32 @@ function setStudyMode(ws, { studyMode }) {
   broadcastRoomState(room);
 }
 
+function setDifficulty(ws, { difficulty }) {
+  const room = rooms.get(ws.roomCode);
+  if (!room || room.hostId !== ws.playerId || room.status !== 'lobby') return;
+  room.difficulty = ['all', 'easy', 'medium', 'hard'].includes(difficulty) ? difficulty : 'all';
+  broadcastRoomState(room);
+}
+
 function sendCurrentQuestion(room) {
   clearQuestionTimer(room);
   room.currentAnswers.clear();
   room.status = 'question';
   room.questionStartedAt = Date.now();
 
-  const q = room.deck.questions[room.currentIndex];
+  const questions = room.activeQuestions || room.deck.questions;
+  const q = questions[room.currentIndex];
   const durationSec = room.studyMode === 'timed' ? 20 : null;
 
   broadcast(room, 'question', {
     index: room.currentIndex,
-    total: room.deck.questions.length,
+    total: questions.length,
     durationSec,
     question: {
       id: q.id,
       prompt: q.prompt,
       options: q.options,
+      difficulty: q.difficulty || 'medium',
     },
     players: serializePlayers(room),
   });
@@ -171,7 +195,8 @@ function revealCurrentQuestion(room) {
   clearQuestionTimer(room);
   room.status = 'reveal';
 
-  const q = room.deck.questions[room.currentIndex];
+  const questions = room.activeQuestions || room.deck.questions;
+  const q = questions[room.currentIndex];
   const answersByPlayer = [];
   let anyoneMissed = false;
 
@@ -207,7 +232,7 @@ function revealCurrentQuestion(room) {
 
   broadcast(room, 'question_result', {
     index: room.currentIndex,
-    total: room.deck.questions.length,
+    total: questions.length,
     correctIndex: q.correctIndex,
     explanation: q.explanation,
     answers: answersByPlayer,
@@ -225,7 +250,20 @@ function startQuiz(ws) {
     send(ws, 'error', { message: 'Deck has no questions.' });
     return;
   }
+  const filtered =
+    room.difficulty === 'all'
+      ? freshDeck.questions
+      : freshDeck.questions.filter((item) => (item.difficulty || 'medium') === room.difficulty);
+
+  if (filtered.length === 0) {
+    send(ws, 'error', {
+      message: `No ${room.difficulty} questions in this deck. Pick another difficulty.`,
+    });
+    return;
+  }
+
   room.deck = freshDeck;
+  room.activeQuestions = filtered;
   room.currentIndex = 0;
   room.missedQuestions = [];
   for (const p of room.players) {
@@ -262,11 +300,12 @@ function nextQuestion(ws) {
   const room = rooms.get(ws.roomCode);
   if (!room || room.hostId !== ws.playerId || room.status !== 'reveal') return;
 
-  if (room.currentIndex + 1 >= room.deck.questions.length) {
+  const questions = room.activeQuestions || room.deck.questions;
+  if (room.currentIndex + 1 >= questions.length) {
     clearQuestionTimer(room);
     room.status = 'finished';
     broadcast(room, 'quiz_finished', {
-      total: room.deck.questions.length,
+      total: questions.length,
       players: serializePlayers(room),
       missedQuestions: room.missedQuestions,
     });
@@ -332,6 +371,9 @@ function handleMessage(ws, raw) {
       break;
     case 'set_study_mode':
       setStudyMode(ws, msg);
+      break;
+    case 'set_difficulty':
+      setDifficulty(ws, msg);
       break;
     case 'start_quiz':
       startQuiz(ws);

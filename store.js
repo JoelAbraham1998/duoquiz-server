@@ -73,7 +73,7 @@ function deleteDeck(deckId) {
   return true;
 }
 
-function addQuestion(deckId, { prompt, options, correctIndex, explanation }) {
+function addQuestion(deckId, { prompt, options, correctIndex, explanation, difficulty }) {
   const decks = readDecks();
   const deck = decks.find((d) => d.id === deckId);
   if (!deck) return null;
@@ -84,13 +84,14 @@ function addQuestion(deckId, { prompt, options, correctIndex, explanation }) {
     options: options.map((o) => o.trim()),
     correctIndex: Number(correctIndex),
     explanation: (explanation || '').trim(),
+    difficulty: ['easy', 'medium', 'hard'].includes(difficulty) ? difficulty : 'medium',
   };
   deck.questions.push(question);
   writeDecks(decks);
   return question;
 }
 
-function updateQuestion(deckId, questionId, { prompt, options, correctIndex, explanation }) {
+function updateQuestion(deckId, questionId, { prompt, options, correctIndex, explanation, difficulty }) {
   const decks = readDecks();
   const deck = decks.find((d) => d.id === deckId);
   if (!deck) return null;
@@ -102,6 +103,9 @@ function updateQuestion(deckId, questionId, { prompt, options, correctIndex, exp
   q.options = options.map((o) => o.trim());
   q.correctIndex = Number(correctIndex);
   q.explanation = (explanation || '').trim();
+  if (['easy', 'medium', 'hard'].includes(difficulty)) {
+    q.difficulty = difficulty;
+  }
   writeDecks(decks);
   return q;
 }
