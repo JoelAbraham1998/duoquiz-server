@@ -1,0 +1,46 @@
+[
+  {
+    "id": "deck-sample-general",
+    "title": "Study Warmup: General Knowledge",
+    "subject": "Warmup",
+    "createdAt": "2026-12-13T00:00:00.000Z",
+    "questions": [
+      {
+        "id": "q-1",
+        "prompt": "Which active recall technique involves testing yourself repeatedly at increasing intervals?",
+        "options": [
+          "Spaced repetition",
+          "Passive re-reading",
+          "Highlighting only",
+          "Cramming"
+        ],
+        "correctIndex": 0,
+        "explanation": "Spaced repetition strengthens long-term memory by reviewing material right before you are likely to forget it."
+      },
+      {
+        "id": "q-2",
+        "prompt": "In the Pomodoro Technique, how long is a standard focused study block?",
+        "options": [
+          "10 minutes",
+          "25 minutes",
+          "60 minutes",
+          "90 minutes"
+        ],
+        "correctIndex": 1,
+        "explanation": "A classic Pomodoro session is 25 minutes of focused work followed by a 5-minute break."
+      },
+      {
+        "id": "q-3",
+        "prompt": "What is the Feynman Technique primarily used for?",
+        "options": [
+          "Memorizing dates",
+          "Testing understanding by explaining in simple terms",
+          "Speed reading textbooks",
+          "Organizing flashcards alphabetically"
+        ],
+        "correctIndex": 1,
+        "explanation": "Explaining a concept in plain, simple language quickly reveals gaps in your understanding."
+      }
+    ]
+  }
+]
